@@ -1,0 +1,15 @@
+name: mh4518
+channels:
+  - conda-forge
+dependencies:
+  - ipykernel
+  - jupyter
+  - matplotlib
+  - nbconvert
+  - nbformat
+  - numpy
+  - pandas
+  - python=3.11
+  - scipy
+  - statsmodels
+

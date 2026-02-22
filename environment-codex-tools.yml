@@ -1,0 +1,8 @@
+name: codex-tools
+channels:
+  - conda-forge
+dependencies:
+  - pdfplumber
+  - pypdf
+  - python=3.11
+

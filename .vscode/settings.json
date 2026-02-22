@@ -1,0 +1,8 @@
+{
+  "python.analysis.extraPaths": [
+    "./practice/src"
+  ],
+  "python.autoComplete.extraPaths": [
+    "./practice/src"
+  ]
+}
