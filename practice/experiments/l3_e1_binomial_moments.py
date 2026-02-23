@@ -15,7 +15,12 @@ EXPERIMENT_ID = "l3_e1_binomial_moments"
 
 
 def parse_args() -> argparse.Namespace:
-    """用途: 解析 L3-E1 参数, 控制二叉树校准与路径实验设置."""
+    """用途: 解析 L3-E1 参数, 控制二叉树校准与路径实验设置.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `argparse.Namespace`: 在本文件 `main()` 中赋值给 `args`, 用于校准和路径模拟参数读取.
+    """
     parser = build_parser("L3-E1: Binomial lattice calibration by method of moments")  # 用法: build_parser(description: str) -> argparse.ArgumentParser.
     parser.add_argument("--mu", type=float, default=0.08)  # 用法: add_argument(...) -> argparse.Action.
     parser.add_argument("--sigma", type=float, default=0.20)
@@ -25,10 +30,22 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """用途: 使用 method of moments 校准 binomial lattice, 并验证一步矩匹配."""
+    """用途: 使用 method of moments 校准 binomial lattice, 并验证一步矩匹配.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `None`: 作为脚本入口执行实验并输出结果文件与终端摘要.
+    """
+    # 实验说明:
+    # 即将做什么: 用 method of moments 校准 binomial lattice, 验证一步收益矩匹配.
+    # 预计产出: u/d/p 参数、矩误差统计、路径图和一步收益分布图.
     args = parse_args()  # 用法: parse_args() -> argparse.Namespace.
     t0 = begin_timer()  # 用法: begin_timer() -> float.
     rng = make_rng(args.seed)  # 用法: make_rng(seed: int) -> np.random.Generator.
+
+    # 阶段进度:
+    # 已完成: 参数解析与随机源初始化.
+    # 下一步: 执行 binomial 参数校准并模拟路径.
 
     n_paths = max(2_000, args.n_paths)  # 用法: max(a, b) -> int.
     n_steps = max(10, args.n_steps)
@@ -59,6 +76,10 @@ def main() -> None:
 
     mean_err = abs(emp_mean_step - target_mean_step)  # 用法: abs(x) -> float.
     var_err = abs(emp_var_step - target_var_step)
+
+    # 阶段进度:
+    # 已完成: 校准参数与一步矩统计计算.
+    # 下一步: 构建 checks/summary 并输出结果文件.
 
     checks = [
         record_check(  # 用法: record_check(...) -> dict.
@@ -123,6 +144,10 @@ def main() -> None:
         summary_rows=rows,
     )
 
+    # 阶段进度:
+    # 已完成: metrics 与 summary 已写入输出目录.
+    # 下一步: 绘制路径图和收益分布图, 再输出简报.
+
     plt.figure(figsize=(7.2, 3.8))  # 用法: plt.figure(...) -> Figure.
     n_show = min(20, n_paths)  # 用法: min(a, b) -> int.
     for i in range(n_show):
@@ -141,6 +166,9 @@ def main() -> None:
     plt.legend()
     save_plot(output_dir / "step_return_hist.png", args.no_plot)
 
+    # 阶段进度:
+    # 已完成: 可视化输出结束.
+    # 下一步: 汇总通过状态并打印 PASS/FAIL.
     all_passed = all(c["passed"] for c in checks)  # 用法: all(iterable) -> bool.
     print_brief(output_dir, all_passed)  # 用法: print_brief(output_dir: Path, overall: bool) -> None.
 

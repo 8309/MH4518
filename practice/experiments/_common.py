@@ -31,7 +31,15 @@ def finalize_experiment(
     concept_checks: list[dict],
     summary_rows: Iterable[dict],
 ) -> Path:
-    """用途: 统一收口实验结果, 写入 metrics.json 与 summary.csv, 并返回输出目录."""
+    """用途: 统一收口实验结果, 写入 metrics.json 与 summary.csv, 并返回输出目录.
+    参数来源(Parameter source):
+    - args: 在各实验 `main()` 中由 `parse_args()` 返回值变量 `args` 传入.
+    - experiment_id: 在各实验 `main()` 中由常量 `EXPERIMENT_ID` 传入.
+    - start_time: 在各实验 `main()` 中由 `begin_timer()` 返回值 `t0` 传入.
+    - config/summary_stats/concept_checks/summary_rows: 在各实验 `main()` 中由同名局部变量传入.
+    返回流向(Return flow):
+    - 返回 `Path`: 在各实验 `main()` 中赋值给 `output_dir`, 继续传给 `save_plot()` 和 `print_brief()`.
+    """
     output_dir = get_output_dir(args.out_dir, experiment_id)  # 用法: get_output_dir(base_dir: str|Path, experiment_id: str) -> Path. 返回实验输出目录.
 
     payload = {
@@ -48,7 +56,13 @@ def finalize_experiment(
 
 
 def save_plot(path: Path, no_plot: bool) -> None:
-    """用途: 统一处理图像保存逻辑, 支持 no_plot 模式."""
+    """用途: 统一处理图像保存逻辑, 支持 no_plot 模式.
+    参数来源(Parameter source):
+    - path: 在各实验 `main()` 中由 `output_dir / "<figure>.png"` 传入.
+    - no_plot: 在各实验 `main()` 中由 `args.no_plot` 传入.
+    返回流向(Return flow):
+    - 返回 `None`: 通过副作用保存或关闭图像, 调用点继续执行后续绘图流程.
+    """
     if no_plot:
         plt.close()  # 用法: plt.close(fig=None) -> None. 关闭当前图像释放资源.
         return
@@ -59,6 +73,12 @@ def save_plot(path: Path, no_plot: bool) -> None:
 
 
 def print_brief(output_dir: Path, overall: bool) -> None:
-    """用途: 在标准输出打印实验简报, 便于脚本聚合读取."""
+    """用途: 在标准输出打印实验简报, 便于脚本聚合读取.
+    参数来源(Parameter source):
+    - output_dir: 在各实验 `main()` 中由 `finalize_experiment()` 返回值变量 `output_dir` 传入.
+    - overall: 在各实验 `main()` 中由 `all(c["passed"] for c in checks)` 的结果传入.
+    返回流向(Return flow):
+    - 返回 `None`: 通过标准输出(JSON 字符串)向调用终端返回摘要信息.
+    """
     status = "PASS" if overall else "FAIL"
     print(json.dumps({"status": status, "output_dir": str(output_dir)}, ensure_ascii=False))  # 用法: json.dumps(obj, ensure_ascii=...) -> str, print(*args) -> None. 输出 JSON 字符串简报.

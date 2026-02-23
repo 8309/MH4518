@@ -15,7 +15,12 @@ EXPERIMENT_ID = "l4_e2_gbm_exact_multid"
 
 
 def parse_args() -> argparse.Namespace:
-    """用途: 解析 L4-E2 参数, 控制单维和多维 GBM 验证实验."""
+    """用途: 解析 L4-E2 参数, 控制单维和多维 GBM 验证实验.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `argparse.Namespace`: 在本文件 `main()` 中赋值给 `args`, 用于 GBM 实验配置读取.
+    """
     parser = build_parser("L4-E2: GBM exact (single + multidimensional)")  # 用法: build_parser(description: str) -> argparse.ArgumentParser.
     parser.add_argument("--s0", type=float, default=100.0)  # 用法: add_argument(...) -> argparse.Action.
     parser.add_argument("--mu", type=float, default=0.08)
@@ -24,10 +29,22 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """用途: 验证 GBM exact 与 Euler 差异, 并校验多维相关结构保持性."""
+    """用途: 验证 GBM exact 与 Euler 差异, 并校验多维相关结构保持性.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `None`: 作为脚本入口执行实验, 生成统计与图像文件并打印状态摘要.
+    """
+    # 实验说明:
+    # 即将做什么: 验证单维 GBM exact 与 Euler 差异, 并检查多维 GBM 相关结构保持.
+    # 预计产出: 单维理论矩误差、exact-euler 差距、multid covariance/correlation 误差图.
     args = parse_args()  # 用法: parse_args() -> argparse.Namespace.
     t0 = begin_timer()  # 用法: begin_timer() -> float.
     rng = make_rng(args.seed)  # 用法: make_rng(seed: int) -> np.random.Generator.
+
+    # 阶段进度:
+    # 已完成: 参数解析和随机源初始化.
+    # 下一步: 分别完成单维 exact/euler 与多维 exact 路径模拟.
 
     n_paths = max(3_000, args.n_paths)
     n_steps = max(16, args.n_steps)
@@ -107,6 +124,10 @@ def main() -> None:
     sample_corr = emp_log_cov / np.outer(np.sqrt(np.diag(emp_log_cov)), np.sqrt(np.diag(emp_log_cov)))
     corr_max_abs_err = float(np.max(np.abs(sample_corr - target_corr)))  # 用法: np.abs(x) -> np.ndarray, np.max(a) -> scalar.
 
+    # 阶段进度:
+    # 已完成: 单维/多维核心统计量计算完成.
+    # 下一步: 构建 checks 与 summary, 并输出统一指标文件.
+
     checks = [
         record_check(  # 用法: record_check(...) -> dict.
             "single_gbm_exact_matches_theory",
@@ -176,6 +197,10 @@ def main() -> None:
         summary_rows=rows,
     )
 
+    # 阶段进度:
+    # 已完成: metrics 和 summary 已写入输出目录.
+    # 下一步: 生成单维分布对比图与多维相关误差图, 再打印简报.
+
     plt.figure(figsize=(7.4, 3.8))
     plt.hist(st_exact, bins=40, alpha=0.6, label="exact")  # 用法: plt.hist(x, ...) -> tuple[np.ndarray, np.ndarray, BarContainer].
     plt.hist(st_euler, bins=40, alpha=0.6, label=f"euler ({coarse_steps} steps)")
@@ -195,6 +220,9 @@ def main() -> None:
     plt.yticks(range(3))
     save_plot(output_dir / "multid_corr_error.png", args.no_plot)
 
+    # 阶段进度:
+    # 已完成: 图像输出完成.
+    # 下一步: 汇总 checks 结果并输出 PASS/FAIL.
     all_passed = all(c["passed"] for c in checks)
     print_brief(output_dir, all_passed)
 

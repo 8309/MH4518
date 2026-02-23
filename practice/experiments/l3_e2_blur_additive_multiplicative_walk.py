@@ -18,7 +18,12 @@ EXPERIMENT_ID = "l3_e2_blur_additive_multiplicative_walk"
 
 
 def parse_args() -> argparse.Namespace:
-    """用途: 解析 L3-E2 参数, 控制 blur of history 与模型比较实验."""
+    """用途: 解析 L3-E2 参数, 控制 blur of history 与模型比较实验.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `argparse.Namespace`: 在本文件 `main()` 中赋值给 `args`, 用于实验参数读取.
+    """
     parser = build_parser("L3-E2: Blur of history, additive vs multiplicative, discrete Wiener")  # 用法: build_parser(description: str) -> argparse.ArgumentParser.
     parser.add_argument("--mu", type=float, default=0.10)  # 用法: add_argument(...) -> argparse.Action.
     parser.add_argument("--sigma", type=float, default=0.25)
@@ -27,7 +32,14 @@ def parse_args() -> argparse.Namespace:
 
 
 def annualized_mu_estimates(log_returns: np.ndarray, dt: float, block: int) -> np.ndarray:
-    """用途: 将不同频率 block 的 log-return 聚合为年化漂移估计."""
+    """用途: 将不同频率 block 的 log-return 聚合为年化漂移估计.
+    参数来源(Parameter source):
+    - log_returns: 在本文件 `main()` 中由变量 `log_r` 传入.
+    - dt: 在本文件 `main()` 中由变量 `dt` 传入.
+    - block: 在本文件 `main()` 中分别传入常量 `1`, `5`, `21`.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在本文件 `main()` 中分别赋值给 `mu_est_daily`、`mu_est_weekly`、`mu_est_monthly`.
+    """
     n_hist, n_steps = log_returns.shape
     used = (n_steps // block) * block
     arr = log_returns[:, :used].reshape(n_hist, -1, block).sum(axis=2)  # 用法: ndarray.reshape(...) -> np.ndarray, ndarray.sum(axis=...) -> np.ndarray.
@@ -38,10 +50,22 @@ def annualized_mu_estimates(log_returns: np.ndarray, dt: float, block: int) -> n
 
 
 def main() -> None:
-    """用途: 同时验证漂移估计模糊性、加性/乘性模型差异和离散 Wiener 性质."""
+    """用途: 同时验证漂移估计模糊性、加性/乘性模型差异和离散 Wiener 性质.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `None`: 作为脚本入口执行实验, 输出统计文件、图像和终端简报.
+    """
+    # 实验说明:
+    # 即将做什么: 同时验证 blur of history、加性/乘性价格模型差异和离散 Wiener 增量性质.
+    # 预计产出: 漂移估计离散度对比、负价格概率对比、Wiener 路径和相关统计.
     args = parse_args()  # 用法: parse_args() -> argparse.Namespace.
     t0 = begin_timer()  # 用法: begin_timer() -> float.
     rng = make_rng(args.seed)  # 用法: make_rng(seed: int) -> np.random.Generator.
+
+    # 阶段进度:
+    # 已完成: 参数读取和随机源初始化.
+    # 下一步: 生成 log-return 历史与三类核心模拟(additive/multiplicative/Wiener).
 
     n_hist = max(500, args.n_paths)  # 用法: max(a, b) -> int.
     n_steps = max(126, args.n_steps)
@@ -90,6 +114,10 @@ def main() -> None:
     dw_var = float(dw.var())
     target_dw_var = dt
     lag_corr = float(np.corrcoef(dw[:, :-1].ravel(), dw[:, 1:].ravel())[0, 1])  # 用法: ndarray.ravel() -> np.ndarray, np.corrcoef(...) -> np.ndarray.
+
+    # 阶段进度:
+    # 已完成: 核心统计量已计算, 包括漂移估计离散度与 Wiener 增量检验量.
+    # 下一步: 构建 checks 与摘要结构并写入输出目录.
 
     checks = [
         record_check(  # 用法: record_check(...) -> dict.
@@ -155,6 +183,10 @@ def main() -> None:
         summary_rows=rows,
     )
 
+    # 阶段进度:
+    # 已完成: 结果文件(metrics/summary)已落盘.
+    # 下一步: 绘制三类诊断图并输出终端简报.
+
     plt.figure(figsize=(7.4, 3.8))
     plt.boxplot([mu_est_daily, mu_est_weekly, mu_est_monthly], labels=["daily", "weekly", "monthly"])  # 用法: plt.boxplot(x, labels=...) -> dict. 返回箱线图图元字典.
     plt.axhline(args.mu, color="black", linestyle="--", label="true mu")  # 用法: plt.axhline(y, ...) -> Line2D.
@@ -181,6 +213,9 @@ def main() -> None:
     plt.ylabel("W_t")
     save_plot(output_dir / "discrete_wiener_paths.png", args.no_plot)
 
+    # 阶段进度:
+    # 已完成: 图像输出完成.
+    # 下一步: 计算总体通过状态并打印 PASS/FAIL.
     all_passed = all(c["passed"] for c in checks)
     print_brief(output_dir, all_passed)
 

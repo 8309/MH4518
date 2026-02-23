@@ -14,7 +14,12 @@ EXPERIMENT_ID = "l4_e1_ito_euler"
 
 
 def parse_args() -> argparse.Namespace:
-    """用途: 解析 L4-E1 参数, 控制 Euler 误差阶实验设置."""
+    """用途: 解析 L4-E1 参数, 控制 Euler 误差阶实验设置.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `argparse.Namespace`: 在本文件 `main()` 中赋值给 `args`, 用于误差阶实验配置.
+    """
     parser = build_parser("L4-E1: Itô process Euler discretization errors")  # 用法: build_parser(description: str) -> argparse.ArgumentParser.
     parser.add_argument("--s0", type=float, default=100.0)  # 用法: add_argument(...) -> argparse.Action.
     parser.add_argument("--mu", type=float, default=0.08)
@@ -32,7 +37,16 @@ def simulate_euler_and_exact_terminal(
     n_paths: int,
     rng: np.random.Generator,
 ) -> tuple[np.ndarray, np.ndarray, float, float]:
-    """用途: 在同一高斯噪声下同时生成 Euler 与 exact 终值, 返回强误差和弱误差代理."""
+    """用途: 在同一高斯噪声下同时生成 Euler 与 exact 终值, 返回强误差和弱误差代理.
+    参数来源(Parameter source):
+    - s0/mu/sigma: 在本文件 `main()` 的循环中由 `args.s0/args.mu/args.sigma` 传入.
+    - n_steps: 在本文件 `main()` 中由循环变量 `n_steps` 传入.
+    - horizon: 在本文件 `main()` 中由 `args.horizon` 传入.
+    - n_paths: 在本文件 `main()` 中由局部变量 `n_paths` 传入.
+    - rng: 在本文件 `main()` 中由变量 `rng` 传入.
+    返回流向(Return flow):
+    - 返回 `(s_euler, s_exact, strong, weak)`: 在本文件 `main()` 中解包, 其中误差进入 `strong_errors/weak_errors`, 终值在最粗网格时保存到 `coarse_euler/coarse_exact`.
+    """
     dt = horizon / n_steps
     sdt = math.sqrt(dt)  # 用法: math.sqrt(x: float) -> float.
 
@@ -51,10 +65,22 @@ def simulate_euler_and_exact_terminal(
 
 
 def main() -> None:
-    """用途: 对多组 dt 估计 Euler 强/弱误差阶并可视化对比."""
+    """用途: 对多组 dt 估计 Euler 强/弱误差阶并可视化对比.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `None`: 作为脚本入口执行实验, 生成误差阶结果和图像并打印摘要.
+    """
+    # 实验说明:
+    # 即将做什么: 在多组 dt 下比较 Euler 与 exact 终值, 估计 strong/weak error 收敛阶.
+    # 预计产出: strong/weak 斜率、误差曲线、coarse grid 下 Euler vs exact 终值对比图.
     args = parse_args()  # 用法: parse_args() -> argparse.Namespace.
     t0 = begin_timer()  # 用法: begin_timer() -> float.
     rng = make_rng(args.seed)  # 用法: make_rng(seed: int) -> np.random.Generator.
+
+    # 阶段进度:
+    # 已完成: 参数读取与随机源初始化.
+    # 下一步: 构建时间步网格并逐网格运行 Euler/exact 终值比较.
 
     n_paths = max(2_000, args.n_paths)
     max_steps = max(32, args.n_steps)
@@ -95,6 +121,10 @@ def main() -> None:
 
     strong_slope = float(np.polyfit(np.log(dts_arr), np.log(np.maximum(strong_arr, 1e-14)), 1)[0])  # 用法: np.polyfit(x, y, deg) -> np.ndarray.
     weak_slope = float(np.polyfit(np.log(dts_arr), np.log(np.maximum(weak_arr, 1e-14)), 1)[0])
+
+    # 阶段进度:
+    # 已完成: 误差序列和误差阶估计计算完成.
+    # 下一步: 构建检查项并写入统一输出文件.
 
     checks = [
         record_check(  # 用法: record_check(...) -> dict.
@@ -161,6 +191,10 @@ def main() -> None:
         summary_rows=rows,
     )
 
+    # 阶段进度:
+    # 已完成: 指标文件已写入输出目录.
+    # 下一步: 绘制误差阶图和 coarse-grid 分布对比图, 最后打印简报.
+
     plt.figure(figsize=(7.4, 3.8))
     plt.loglog(dts_arr, strong_arr, "o-", label="strong error")  # 用法: plt.loglog(x, y, ...) -> list[Line2D].
     plt.loglog(dts_arr, weak_arr, "s-", label="weak error")
@@ -180,6 +214,9 @@ def main() -> None:
         plt.legend()
         save_plot(output_dir / "euler_vs_exact_terminal_hist.png", args.no_plot)
 
+    # 阶段进度:
+    # 已完成: 诊断图生成完成.
+    # 下一步: 汇总通过状态并输出 PASS/FAIL.
     all_passed = all(c["passed"] for c in checks)
     print_brief(output_dir, all_passed)
 

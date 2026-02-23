@@ -11,7 +11,14 @@ def calibrate_binomial_moments(
     dt: float,
     reciprocal_ud: bool = True,
 ) -> tuple[float, float, float]:
-    """用途: 用 method of moments 将连续漂移/波动参数映射到 binomial 参数(u,d,p)."""
+    """用途: 用 method of moments 将连续漂移/波动参数映射到 binomial 参数(u,d,p).
+    参数来源(Parameter source):
+    - mu/sigma: 在 `practice/experiments/l3_e1_binomial_moments.py` 的 `main()` 中由 `args.mu/args.sigma` 传入.
+    - dt: 在 `l3_e1` 的 `main()` 中由 `dt = args.horizon / n_steps` 传入.
+    - reciprocal_ud: 在 `l3_e1` 的 `main()` 中由 `not args.no_reciprocal` 传入.
+    返回流向(Return flow):
+    - 返回 `(u, d, p)`: 在 `l3_e1` 的 `main()` 中解包为 `u, d, p`, 并传入 `simulate_binomial_paths()`.
+    """
     if dt <= 0:
         raise ValueError("dt must be positive")
     if sigma < 0:
@@ -49,7 +56,12 @@ def simulate_binomial_paths(
     n_paths: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """用途: 在 binomial lattice 下模拟价格路径(price paths)."""
+    """用途: 在 binomial lattice 下模拟价格路径(price paths).
+    参数来源(Parameter source):
+    - s0/u/d/p/n_steps/n_paths/rng: 在 `l3_e1` 的 `main()` 中由 `args`、校准结果 `u,d,p` 和变量 `rng` 传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l3_e1` 的 `main()` 中赋值给 `paths`, 用于一步收益矩匹配验证和作图.
+    """
     if s0 <= 0:
         raise ValueError("s0 must be positive")
     if n_steps <= 0 or n_paths <= 0:
@@ -73,7 +85,12 @@ def simulate_discrete_wiener(
     n_paths: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """用途: 在离散时间网格上模拟 Wiener process 路径."""
+    """用途: 在离散时间网格上模拟 Wiener process 路径.
+    参数来源(Parameter source):
+    - n_steps/horizon/n_paths/rng: 在 `practice/experiments/l3_e2_blur_additive_multiplicative_walk.py` 的 `main()` 中由对应变量传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l3_e2` 的 `main()` 中赋值给 `w`, 再用于增量统计 `dw` 和路径可视化.
+    """
     if n_steps <= 0 or n_paths <= 0:
         raise ValueError("n_steps and n_paths must be positive")
     if horizon <= 0:
@@ -96,7 +113,12 @@ def simulate_additive_model(
     n_paths: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """用途: 模拟 additive model, 即 S_{k+1}=S_k+mu*dt+sigma*sqrt(dt)Z."""
+    """用途: 模拟 additive model, 即 S_{k+1}=S_k+mu*dt+sigma*sqrt(dt)Z.
+    参数来源(Parameter source):
+    - s0/mu/sigma/n_steps/horizon/n_paths/rng: 在 `l3_e2` 的 `main()` 中由常量或 `args` 变量传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l3_e2` 的 `main()` 中赋值给 `add_paths`, 再提取 `add_terminal` 比较负价格概率.
+    """
     dt = horizon / n_steps
     shocks = mu * dt + sigma * math.sqrt(dt) * rng.standard_normal(size=(n_paths, n_steps))
     paths = np.empty((n_paths, n_steps + 1), dtype=float)
@@ -114,7 +136,12 @@ def simulate_multiplicative_model(
     n_paths: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """用途: 模拟 multiplicative model, 即 lognormal 增长模型."""
+    """用途: 模拟 multiplicative model, 即 lognormal 增长模型.
+    参数来源(Parameter source):
+    - s0/mu/sigma/n_steps/horizon/n_paths/rng: 在 `l3_e2` 的 `main()` 中由常量或 `args` 变量传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l3_e2` 的 `main()` 中赋值给 `mul_paths`, 再提取 `mul_terminal` 与加性模型对比.
+    """
     dt = horizon / n_steps
     growth = np.exp(  # 用法: np.exp(x) -> np.ndarray.
         (mu - 0.5 * sigma * sigma) * dt

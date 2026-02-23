@@ -14,7 +14,12 @@ EXPERIMENT_ID = "l1_e2_scenario_payoff"
 
 
 def parse_args() -> argparse.Namespace:
-    """用途: 解析 L1-E2 实验参数并返回命名空间(namespace)."""
+    """用途: 解析 L1-E2 实验参数并返回命名空间(namespace).
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `argparse.Namespace`: 在本文件 `main()` 中赋值给 `args`, 用于场景与期权实验参数读取.
+    """
     parser = build_parser("L1-E2: Scenario analysis and option payoff")  # 用法: build_parser(description: str) -> argparse.ArgumentParser. 返回解析器对象.
     parser.add_argument("--sell-price", type=float, default=2.0)  # 用法: add_argument(...) -> argparse.Action. 返回参数动作对象.
     parser.add_argument("--buy-cost", type=float, default=1.2)  # 用法同上.
@@ -27,17 +32,36 @@ def parse_args() -> argparse.Namespace:
 
 
 def daily_profit(order_qty: np.ndarray, demand: np.ndarray, sell: float, cost: float, salvage: float) -> np.ndarray:
-    """用途: 计算单日报童模型利润(news-vendor profit), 支持向量化输入."""
+    """用途: 计算单日报童模型利润(news-vendor profit), 支持向量化输入.
+    参数来源(Parameter source):
+    - order_qty: 在本文件 `main()` 中由 `fixed_order` 或 `adaptive_order` 传入.
+    - demand: 在本文件 `main()` 中由变量 `demands` 传入.
+    - sell/cost/salvage: 在本文件 `main()` 中由 `args.sell_price/args.buy_cost/args.salvage` 传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在本文件 `main()` 中分别赋值给 `p_fixed` 和 `p_adapt`, 再聚合为总利润统计.
+    """
     sold = np.minimum(order_qty, demand)  # 用法: np.minimum(x1, x2) -> np.ndarray. 返回逐元素最小值数组.
     leftover = np.maximum(order_qty - demand, 0.0)  # 用法: np.maximum(x1, x2) -> np.ndarray. 返回逐元素最大值数组.
     return sell * sold + salvage * leftover - cost * order_qty
 
 
 def main() -> None:
-    """用途: 执行情景分析与期权 payoff 对比, 输出指标与图表."""
+    """用途: 执行情景分析与期权 payoff 对比, 输出指标与图表.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `None`: 作为脚本入口执行实验, 通过 `practice/outputs` 和终端 JSON 摘要输出结果.
+    """
+    # 实验说明:
+    # 即将做什么: 比较报童模型策略利润, 并验证欧式期权 payoff 的基本关系.
+    # 预计产出: 策略利润分布、payoff 分布、parity/zero-sum 检查结果.
     args = parse_args()  # 用法: parse_args() -> argparse.Namespace. 返回实验参数.
     t0 = begin_timer()  # 用法: begin_timer() -> float. 返回计时起点.
     rng = make_rng(args.seed)  # 用法: make_rng(seed: int) -> np.random.Generator. 返回随机数生成器.
+
+    # 阶段进度:
+    # 已完成: 参数解析、计时器启动和随机源初始化.
+    # 下一步: 生成需求场景和 GBM 终值, 计算策略利润与期权 payoff.
 
     n_scenarios = max(200, args.n_paths)  # 用法: max(a, b) -> int. 返回场景条数.
     n_days = max(20, args.n_steps)  # 用法: max(a, b) -> int. 返回天数.
@@ -79,6 +103,10 @@ def main() -> None:
     parity_err = np.max(np.abs((call_long - put_long) - (st - k)))  # 用法: np.abs(x) -> np.ndarray, np.max(a) -> scalar. 返回 put-call parity 最大绝对误差.
     zero_sum_call = np.max(np.abs(call_long + call_short))  # 用法: np.max(np.abs(...)) -> scalar. 返回多空抵消误差.
     zero_sum_put = np.max(np.abs(put_long + put_short))  # 用法: np.max(np.abs(...)) -> scalar. 返回多空抵消误差.
+
+    # 阶段进度:
+    # 已完成: 场景模拟与 payoff 计算, 已得到核心误差指标.
+    # 下一步: 构建 checks 和 summary_stats, 并写出统一结果文件.
 
     checks = [
         record_check(  # 用法: record_check(name, passed, detail, value, threshold) -> dict. 返回检查项字典.
@@ -146,6 +174,10 @@ def main() -> None:
         summary_rows=rows,
     )
 
+    # 阶段进度:
+    # 已完成: metrics.json 与 summary.csv 已落盘.
+    # 下一步: 生成利润和 payoff 分布图, 最后打印实验简报.
+
     plt.figure(figsize=(7.2, 3.8))  # 用法: plt.figure(...) -> Figure. 返回图对象.
     plt.hist(total_fixed, bins=35, alpha=0.65, label="fixed order")  # 用法: plt.hist(x, ...) -> tuple[np.ndarray, np.ndarray, BarContainer].
     plt.hist(total_adapt, bins=35, alpha=0.55, label="adaptive order")  # 用法同上.
@@ -164,6 +196,9 @@ def main() -> None:
     plt.legend()
     save_plot(output_dir / "option_payoff_hist.png", args.no_plot)
 
+    # 阶段进度:
+    # 已完成: 诊断图输出完成.
+    # 下一步: 汇总检查状态并输出 PASS/FAIL.
     all_passed = all(c["passed"] for c in checks)  # 用法: all(iterable) -> bool. 返回是否全部通过.
     print_brief(output_dir, all_passed)  # 用法: print_brief(output_dir: Path, overall: bool) -> None. 输出简报.
 

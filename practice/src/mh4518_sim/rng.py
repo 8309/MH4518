@@ -13,7 +13,14 @@ def lcg_uniform(
     c: int = 12_345,
     m: int = 2**31,
 ) -> np.ndarray:
-    """用途: 生成线性同余发生器(LCG, linear congruential generator)均匀样本."""
+    """用途: 生成线性同余发生器(LCG, linear congruential generator)均匀样本.
+    参数来源(Parameter source):
+    - n: 在 `practice/experiments/l2_e1_inverse_transform.py` 的 `main()` 中由变量 `n` 传入.
+    - seed: 在 `l2_e1` 的 `main()` 中由 `args.seed` 传入.
+    - a/c/m: 使用默认参数, 未在实验脚本中覆写.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l2_e1` 的 `main()` 中赋值给 `u_lcg`, 用于均匀分布矩检验.
+    """
     if n <= 0:
         return np.array([], dtype=float)  # 用法: np.array(obj, dtype=...) -> np.ndarray.
 
@@ -26,7 +33,13 @@ def lcg_uniform(
 
 
 def inverse_exponential(u: np.ndarray, lam: float) -> np.ndarray:
-    """用途: 对 Uniform 样本执行指数分布 inverse transform 采样."""
+    """用途: 对 Uniform 样本执行指数分布 inverse transform 采样.
+    参数来源(Parameter source):
+    - u: 在 `l2_e1` 的 `main()` 中由 `u_np = rng.uniform(size=n)` 传入.
+    - lam: 在 `l2_e1` 的 `main()` 中由 `args.lam` 传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l2_e1` 的 `main()` 中赋值给 `x_exp`, 用于均值/方差和 KS 检验.
+    """
     if lam <= 0:
         raise ValueError("lam must be positive")
 
@@ -35,7 +48,14 @@ def inverse_exponential(u: np.ndarray, lam: float) -> np.ndarray:
 
 
 def inverse_binomial(n_trials: int, p: float, u: np.ndarray) -> np.ndarray:
-    """用途: 对 Binomial(n,p) 使用 cdf 反解(min{k:F(k)>=u})进行逆变换采样."""
+    """用途: 对 Binomial(n,p) 使用 cdf 反解(min{k:F(k)>=u})进行逆变换采样.
+    参数来源(Parameter source):
+    - n_trials: 在 `l2_e1` 的 `main()` 中由 `args.binom_n` 传入.
+    - p: 在 `l2_e1` 的 `main()` 中由 `args.binom_p` 传入.
+    - u: 在 `l2_e1` 的 `main()` 中由 `rng.uniform(size=n)` 传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l2_e1` 的 `main()` 中赋值给 `x_bin`, 用于卡方拟合优度检验和矩统计.
+    """
     if n_trials < 0:
         raise ValueError("n_trials must be nonnegative")
     if not (0.0 <= p <= 1.0):
@@ -64,7 +84,13 @@ def rejection_normal_from_laplace(
     n: int,
     rng: np.random.Generator,
 ) -> tuple[np.ndarray, float]:
-    """用途: 使用 Laplace proposal 做 acceptance-rejection 生成标准正态样本."""
+    """用途: 使用 Laplace proposal 做 acceptance-rejection 生成标准正态样本.
+    参数来源(Parameter source):
+    - n: 在 `practice/experiments/l2_e2_rejection_normals_mvn.py` 的 `main()` 中由变量 `n` 传入.
+    - rng: 在 `l2_e2` 的 `main()` 中由 `make_rng(args.seed)` 结果变量 `rng` 传入.
+    返回流向(Return flow):
+    - 返回 `(samples, acceptance_rate)`: 在 `l2_e2` 的 `main()` 中解包为 `x_rej, acc_rate`, 分别用于分布检验和接受率检查.
+    """
     if n <= 0:
         return np.array([], dtype=float), float("nan")
 
@@ -85,7 +111,13 @@ def rejection_normal_from_laplace(
 
 
 def box_muller(n: int, rng: np.random.Generator) -> np.ndarray:
-    """用途: 使用 Box-Muller 变换生成标准正态样本."""
+    """用途: 使用 Box-Muller 变换生成标准正态样本.
+    参数来源(Parameter source):
+    - n: 在 `l2_e2` 的 `main()` 中由变量 `n` 传入.
+    - rng: 在 `l2_e2` 的 `main()` 中由变量 `rng` 传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l2_e2` 的 `main()` 中赋值给 `x_bm`, 用于矩统计和正态性检验.
+    """
     if n <= 0:
         return np.array([], dtype=float)
 
@@ -103,7 +135,13 @@ def box_muller(n: int, rng: np.random.Generator) -> np.ndarray:
 
 
 def marsaglia_bray(n: int, rng: np.random.Generator) -> np.ndarray:
-    """用途: 使用 Marsaglia-Bray(polar Box-Muller)生成标准正态样本."""
+    """用途: 使用 Marsaglia-Bray(polar Box-Muller)生成标准正态样本.
+    参数来源(Parameter source):
+    - n: 在 `l2_e2` 的 `main()` 中由变量 `n` 传入.
+    - rng: 在 `l2_e2` 的 `main()` 中由变量 `rng` 传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l2_e2` 的 `main()` 中赋值给 `x_mb`, 用于矩统计和正态性检验.
+    """
     if n <= 0:
         return np.array([], dtype=float)
 
@@ -128,7 +166,13 @@ def covariance_factor(
     cov: np.ndarray,
     method: str = "cholesky",
 ) -> tuple[np.ndarray, str, str | None]:
-    """用途: 计算协方差分解矩阵 A, 满足 A A^T 近似 cov."""
+    """用途: 计算协方差分解矩阵 A, 满足 A A^T 近似 cov.
+    参数来源(Parameter source):
+    - cov: 在 `mvn_samples()` 内部由其参数 `cov` 传入, 以及在 `l2_e2` 的 `main()` 中由 `cov_psd` 直接传入.
+    - method: 在 `mvn_samples()` 中由参数 `method` 转传, 或在 `l2_e2` 中固定传入 `"cholesky_auto"`.
+    返回流向(Return flow):
+    - 返回 `(A, method_name, warning_msg)`: 在 `mvn_samples()` 中取 `A` 生成相关噪声; 在 `l2_e2` 中解包为 `factor_method/factor_warn` 写入统计结果.
+    """
     mat = np.asarray(cov, dtype=float)
     if mat.ndim != 2 or mat.shape[0] != mat.shape[1]:
         raise ValueError("cov must be a square matrix")
@@ -165,7 +209,16 @@ def mvn_samples(
     method: str,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """用途: 根据给定均值和协方差生成多元正态样本(multivariate normal samples)."""
+    """用途: 根据给定均值和协方差生成多元正态样本(multivariate normal samples).
+    参数来源(Parameter source):
+    - mean: 在 `l2_e2` 的 `main()` 中由变量 `mu` 传入.
+    - cov: 在 `l2_e2` 的 `main()` 中由变量 `cov` 传入.
+    - n: 在 `l2_e2` 的 `main()` 中由变量 `n` 传入.
+    - method: 在 `l2_e2` 的 `main()` 中固定传入 `"cholesky_auto"`.
+    - rng: 在 `l2_e2` 的 `main()` 中由变量 `rng` 传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l2_e2` 的 `main()` 中赋值给 `x_mvn`, 用于样本均值/协方差/相关结构误差计算.
+    """
     mu = np.asarray(mean, dtype=float)
     if mu.ndim != 1:
         raise ValueError("mean must be 1D")

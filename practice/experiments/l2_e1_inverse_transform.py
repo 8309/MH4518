@@ -15,7 +15,12 @@ EXPERIMENT_ID = "l2_e1_inverse_transform"
 
 
 def parse_args() -> argparse.Namespace:
-    """用途: 解析 L2-E1 参数, 控制 inverse transform 的目标分布参数."""
+    """用途: 解析 L2-E1 参数, 控制 inverse transform 的目标分布参数.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `argparse.Namespace`: 在本文件 `main()` 中赋值给 `args`, 用于 inverse transform 相关参数读取.
+    """
     parser = build_parser("L2-E1: Inverse transform for exponential/binomial")  # 用法: build_parser(description: str) -> argparse.ArgumentParser. 返回解析器.
     parser.add_argument("--lam", type=float, default=1.5)  # 用法: add_argument(...) -> argparse.Action. 返回参数动作.
     parser.add_argument("--binom-n", type=int, default=20)  # 用法同上.
@@ -24,10 +29,22 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """用途: 验证 inverse transform 在连续/离散分布下的统计正确性."""
+    """用途: 验证 inverse transform 在连续/离散分布下的统计正确性.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `None`: 作为脚本入口执行实验, 输出指标文件、图像文件和终端简报.
+    """
+    # 实验说明:
+    # 即将做什么: 用 inverse transform 生成指数/二项分布样本, 并验证统计正确性.
+    # 预计产出: 矩统计、KS/Chi-square 检验结果和两张分布对比图.
     args = parse_args()  # 用法: parse_args() -> argparse.Namespace. 返回参数对象.
     t0 = begin_timer()  # 用法: begin_timer() -> float. 返回计时起点.
     rng = make_rng(args.seed)  # 用法: make_rng(seed: int) -> np.random.Generator. 返回随机数生成器.
+
+    # 阶段进度:
+    # 已完成: 参数解析和随机源准备.
+    # 下一步: 采样 Uniform, 再转换为目标分布并计算检验统计量.
 
     n = max(2_000, args.n_paths)  # 用法: max(a, b) -> int. 返回样本数.
 
@@ -57,6 +74,10 @@ def main() -> None:
     bin_var = float(np.var(x_bin))
     bin_mean_theory = args.binom_n * args.binom_p
     bin_var_theory = args.binom_n * args.binom_p * (1.0 - args.binom_p)
+
+    # 阶段进度:
+    # 已完成: inverse transform 与分布检验统计量计算.
+    # 下一步: 构建 checks 与摘要结构, 并写入统一输出文件.
 
     checks = [
         record_check(  # 用法: record_check(...) -> dict. 返回检查项字典.
@@ -128,6 +149,10 @@ def main() -> None:
         summary_rows=rows,
     )
 
+    # 阶段进度:
+    # 已完成: 指标文件已写入输出目录.
+    # 下一步: 生成指数与二项分布可视化, 然后输出简报.
+
     plt.figure(figsize=(7.2, 3.8))  # 用法: plt.figure(...) -> Figure. 返回图对象.
     plt.hist(x_exp, bins=50, density=True, alpha=0.7, label="inverse-transform samples")  # 用法: plt.hist(x, ...) -> tuple[np.ndarray, np.ndarray, BarContainer].
     grid = np.linspace(0.0, np.quantile(x_exp, 0.995), 300)  # 用法: np.quantile(a, q) -> scalar, np.linspace(start, stop, num) -> np.ndarray.
@@ -147,6 +172,9 @@ def main() -> None:
     plt.legend()
     save_plot(output_dir / "binom_inverse_transform.png", args.no_plot)
 
+    # 阶段进度:
+    # 已完成: 图像生成完成.
+    # 下一步: 汇总检查通过状态并打印 PASS/FAIL.
     all_passed = all(c["passed"] for c in checks)  # 用法: all(iterable) -> bool. 返回是否全部通过.
     print_brief(output_dir, all_passed)  # 用法: print_brief(output_dir: Path, overall: bool) -> None.
 

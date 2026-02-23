@@ -22,17 +22,34 @@ EXPERIMENT_ID = "l2_e2_rejection_normals_mvn"
 
 
 def parse_args() -> argparse.Namespace:
-    """用途: 解析 L2-E2 参数, 控制正态生成与多元正态实验规模."""
+    """用途: 解析 L2-E2 参数, 控制正态生成与多元正态实验规模.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `argparse.Namespace`: 在本文件 `main()` 中赋值给 `args`, 用于样本规模等配置读取.
+    """
     parser = build_parser("L2-E2: Rejection sampling, Box-Muller, Marsaglia-Bray, MVN")  # 用法: build_parser(description: str) -> argparse.ArgumentParser. 返回解析器.
     parser.add_argument("--dim", type=int, default=3)  # 用法: add_argument(...) -> argparse.Action. 返回参数动作.
     return parser.parse_args()  # 用法: parse_args(args=None) -> argparse.Namespace. 返回命名空间.
 
 
 def main() -> None:
-    """用途: 比较三种正态采样方法, 并验证多元正态协方差结构."""
+    """用途: 比较三种正态采样方法, 并验证多元正态协方差结构.
+    参数来源(Parameter source):
+    - 无参数.
+    返回流向(Return flow):
+    - 返回 `None`: 作为脚本入口执行实验, 将统计结果写入输出目录并打印状态摘要.
+    """
+    # 实验说明:
+    # 即将做什么: 比较三种标准正态采样器, 并验证多元正态协方差结构保持.
+    # 预计产出: 接受率、矩与正态性统计、MVN 协方差误差和相关误差图.
     args = parse_args()  # 用法: parse_args() -> argparse.Namespace. 返回参数.
     t0 = begin_timer()  # 用法: begin_timer() -> float. 返回计时起点.
     rng = make_rng(args.seed)  # 用法: make_rng(seed: int) -> np.random.Generator. 返回随机数生成器.
+
+    # 阶段进度:
+    # 已完成: 参数读取和随机源初始化.
+    # 下一步: 运行三种正态采样器与 MVN 采样, 计算关键统计量.
 
     n = max(4_000, args.n_paths)  # 用法: max(a, b) -> int. 返回样本数.
 
@@ -41,7 +58,12 @@ def main() -> None:
     x_mb = marsaglia_bray(n, rng)  # 用法: marsaglia_bray(n: int, rng: Generator) -> np.ndarray. 返回标准正态样本.
 
     def describe(x: np.ndarray) -> dict:
-        """用途: 汇总样本均值、方差与正态性检验 p-value."""
+        """用途: 汇总样本均值、方差与正态性检验 p-value.
+        参数来源(Parameter source):
+        - x: 在本函数 `main()` 中由 `x_rej`、`x_bm`、`x_mb` 分别传入.
+        返回流向(Return flow):
+        - 返回 `dict`: 在本函数 `main()` 中赋值给 `d_rej`、`d_bm`、`d_mb`, 用于检查项和摘要统计.
+        """
         return {
             "mean": float(np.mean(x)),  # 用法: np.mean(a) -> scalar, float(x) -> float.
             "var": float(np.var(x)),  # 用法: np.var(a) -> scalar, float(x) -> float.
@@ -78,6 +100,10 @@ def main() -> None:
     _, factor_method, factor_warn = covariance_factor(cov_psd, method="cholesky_auto")  # 用法: covariance_factor(cov: np.ndarray, method: str) -> tuple[np.ndarray, str, str|None]. 返回分解矩阵、方法名和告警信息.
 
     target_acc = 1.0 / math.sqrt(2.0 * math.e / math.pi)  # 用法: math.sqrt(x: float) -> float. 返回理论接受率分母的根号项.
+
+    # 阶段进度:
+    # 已完成: 核心模拟与统计量计算, 包括 fallback 行为检测.
+    # 下一步: 构造 checks 与 summary, 并统一落盘.
 
     checks = [
         record_check(  # 用法: record_check(...) -> dict. 返回检查项字典.
@@ -149,6 +175,10 @@ def main() -> None:
         summary_rows=rows,
     )
 
+    # 阶段进度:
+    # 已完成: 结构化指标文件已输出.
+    # 下一步: 绘制分布与相关误差图, 再打印终端简报.
+
     plt.figure(figsize=(7.4, 3.8))
     bins = np.linspace(-4, 4, 80)  # 用法: np.linspace(start, stop, num) -> np.ndarray. 返回等距网格.
     plt.hist(x_rej, bins=bins, density=True, alpha=0.45, label="rejection")
@@ -173,6 +203,9 @@ def main() -> None:
     plt.yticks(range(3))  # 用法: plt.yticks(ticks) -> tuple[list[Text], list[Text]]. 返回刻度对象.
     save_plot(output_dir / "mvn_corr_error.png", args.no_plot)
 
+    # 阶段进度:
+    # 已完成: 可视化诊断完成.
+    # 下一步: 汇总检查结论并输出 PASS/FAIL.
     all_passed = all(c["passed"] for c in checks)
     print_brief(output_dir, all_passed)
 

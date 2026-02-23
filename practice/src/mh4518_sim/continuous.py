@@ -9,7 +9,13 @@ from .rng import covariance_factor
 
 
 def _as_vector(value: np.ndarray | float, size: int) -> np.ndarray:
-    """用途: 将标量或向量输入统一转换为长度 size 的向量."""
+    """用途: 将标量或向量输入统一转换为长度 size 的向量.
+    参数来源(Parameter source):
+    - value: 在 `simulate_ito_euler()` 内部由 `mu_fn(x, t)` 或 `sigma_fn(x, t)` 的输出传入.
+    - size: 在 `simulate_ito_euler()` 内部由 `n_paths` 传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `simulate_ito_euler()` 内部赋值给 `mu` 或 `sigma`, 用于 Euler 更新.
+    """
     arr = np.asarray(value, dtype=float)  # 用法: np.asarray(a, dtype=...) -> np.ndarray.
     if arr.ndim == 0:
         return np.full(size, float(arr), dtype=float)  # 用法: np.full(shape, fill_value, dtype=...) -> np.ndarray.
@@ -27,7 +33,12 @@ def simulate_ito_euler(
     n_paths: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """用途: 使用 Euler scheme 模拟一般 Itô process 路径."""
+    """用途: 使用 Euler scheme 模拟一般 Itô process 路径.
+    参数来源(Parameter source):
+    - mu_fn/sigma_fn/x0/n_steps/horizon/n_paths/rng: 作为通用接口由调用方传入, 当前实验中未直接调用该函数.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 作为 Itô 过程路径结果回传给调用方, 供后续统计或可视化使用.
+    """
     if n_steps <= 0 or n_paths <= 0:
         raise ValueError("n_steps and n_paths must be positive")
     if horizon <= 0:
@@ -59,7 +70,12 @@ def simulate_gbm_exact(
     n_paths: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """用途: 使用解析增量(exact increment)模拟单维 GBM 路径."""
+    """用途: 使用解析增量(exact increment)模拟单维 GBM 路径.
+    参数来源(Parameter source):
+    - s0/mu/sigma/n_steps/horizon/n_paths/rng: 在 `l1_e2` 和 `l4_e2` 的 `main()` 中由 `args` 与局部变量传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l1_e2` 的 `main()` 中赋值给 `gbm_paths`, 在 `l4_e2` 的 `main()` 中赋值给 `exact_paths`.
+    """
     if s0 <= 0:
         raise ValueError("s0 must be positive")
     if sigma < 0:
@@ -87,7 +103,12 @@ def simulate_gbm_euler(
     n_paths: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """用途: 使用 Euler scheme 模拟单维 GBM 路径."""
+    """用途: 使用 Euler scheme 模拟单维 GBM 路径.
+    参数来源(Parameter source):
+    - s0/mu/sigma/n_steps/horizon/n_paths/rng: 在 `practice/experiments/l4_e2_gbm_exact_multid.py` 的 `main()` 中由 `args` 和局部变量传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l4_e2` 的 `main()` 中赋值给 `euler_paths`, 用于与 exact 路径对比.
+    """
     if s0 <= 0:
         raise ValueError("s0 must be positive")
     if sigma < 0:
@@ -117,7 +138,13 @@ def simulate_gbm_multid_exact(
     n_paths: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """用途: 使用解析增量模拟多维 GBM 路径, 保持目标协方差结构."""
+    """用途: 使用解析增量模拟多维 GBM 路径, 保持目标协方差结构.
+    参数来源(Parameter source):
+    - s0/mu/cov: 在 `l4_e2` 的 `main()` 中由 `s0_vec/mu_vec/cov` 传入.
+    - n_steps/horizon/n_paths/rng: 在 `l4_e2` 的 `main()` 中由局部变量和 `args` 传入.
+    返回流向(Return flow):
+    - 返回 `np.ndarray`: 在 `l4_e2` 的 `main()` 中赋值给 `multi_paths`, 用于终值对数收益均值和协方差检验.
+    """
     s0 = np.asarray(s0, dtype=float)
     mu = np.asarray(mu, dtype=float)
     cov = np.asarray(cov, dtype=float)
